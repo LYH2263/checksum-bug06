@@ -44,9 +44,12 @@ func (p *Pipeline) Verify(ctx context.Context, data []byte, doc *Manifest) error
 }
 
 func (p *Pipeline) buildManifest(ctx context.Context, data []byte) (*manifest.Document, error) {
-	p.Reset()
-	if err := p.Feed(ctx, data); err != nil {
+	// Build on an isolated pipeline so offline verification does not clobber the
+	// serving instance's Stats/RollingCRC. The Reset/Feed/Finish sequence must
+	// not touch p; mirror ServeDigest, which already builds a fresh pipeline.
+	v := New(p.opts)
+	if err := v.Feed(ctx, data); err != nil {
 		return nil, err
 	}
-	return p.Finish()
+	return v.Finish()
 }
